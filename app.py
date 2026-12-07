@@ -17,24 +17,47 @@ import streamlit as st
 
 import analytics as A
 
-st.set_page_config(page_title="Profitability Decision Support", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Profitability Decision Support", page_icon="🦇", layout="wide")
 
 # ---------------------------------------------------------------- styling
-BLUE, RED, GREY = "#257de0", "#ec4647", "#9c9c9c"
-CATEGORICAL = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-SEQ = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
-DIVERGING = [[0, "#dc3c3d"], [0.5, "#efefef"], [1, "#1b64be"]]
+# Vampire theme. Chart colours come from a CVD-validated dark-mode palette:
+# moonlit violet = profit / magnitude, blood red = loss, pale silver = totals.
+BG, BONE, CRIMSON = "#0d0608", "#eadfd3", "#c1121f"
+POS, NEG, GREY, SILVER = "#9887ef", "#eb6263", "#8a7f86", "#c9c3d6"
+CATEGORICAL = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
+DIVERGING = [[0, "#eb6263"], [0.5, "#3a3236"], [1, "#9887ef"]]
 
 st.markdown(
     """
     <style>
-      div[data-testid="stMetric"] {background: rgba(127,127,127,0.06); border-radius: 10px;
-            padding: 10px 14px; border: 1px solid rgba(127,127,127,0.15);}
-      div[data-testid="stMetricLabel"] p {font-size: 0.85rem;}
-      .insight {border-left: 4px solid #257de0; padding: 6px 12px; margin: 6px 0 12px 0;
-            background: rgba(37,125,224,0.06); border-radius: 4px;}
-      .hyp {border-left: 4px solid #f2a600; padding: 6px 12px; background: rgba(242,166,0,0.08);
-            border-radius: 4px; margin-bottom: 10px;}
+      @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Pirata+One&display=swap');
+      .stApp {background:
+            radial-gradient(ellipse at top, rgba(139,0,0,0.28) 0%, rgba(13,6,8,0) 55%),
+            radial-gradient(ellipse at bottom right, rgba(75,0,30,0.25) 0%, rgba(13,6,8,0) 60%), #0d0608;}
+      section[data-testid="stSidebar"] {background: linear-gradient(180deg, #1c0b10 0%, #0d0608 100%);
+            border-right: 1px solid rgba(193,18,31,0.35);}
+      h1 {font-family: 'Pirata One', 'UnifrakturCook', Georgia, serif !important; color: #e0313d !important;
+            letter-spacing: 0.04em; font-weight: 400 !important; text-shadow: 0 0 18px rgba(193,18,31,0.55);}
+      h2, h3, h4 {font-family: 'Cinzel', Georgia, serif !important; color: #eadfd3 !important;
+            letter-spacing: 0.03em;}
+      h2::after, h3::after {content: ""; display: block; width: 72px; height: 2px; margin-top: 6px;
+            background: linear-gradient(90deg, #c1121f, transparent);}
+      button[data-baseweb="tab"] p {font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.02em;}
+      button[data-baseweb="tab"][aria-selected="true"] p {color: #e0313d;}
+      div[data-baseweb="tab-highlight"] {background-color: #c1121f;}
+      div[data-testid="stMetric"] {background: linear-gradient(160deg, rgba(60,8,16,0.55), rgba(20,8,12,0.85));
+            border-radius: 6px; padding: 10px 14px; border: 1px solid rgba(193,18,31,0.35);
+            box-shadow: inset 0 0 18px rgba(0,0,0,0.6), 0 0 10px rgba(139,0,0,0.18);}
+      div[data-testid="stMetricLabel"] p {font-size: 0.85rem; font-family: 'Cinzel', Georgia, serif;
+            color: #bfb2a6; letter-spacing: 0.02em;}
+      div[data-testid="stMetricValue"] {color: #f3e9de;}
+      .insight {border-left: 3px solid #c1121f; padding: 8px 14px; margin: 6px 0 12px 0;
+            background: linear-gradient(90deg, rgba(139,0,0,0.22), rgba(20,8,12,0.2)); border-radius: 3px;}
+      .hyp {border-left: 3px solid #9887ef; padding: 8px 14px; background: rgba(152,135,239,0.09);
+            border-radius: 3px; margin-bottom: 10px;}
+      hr {border-color: rgba(193,18,31,0.35) !important;}
+      div[data-testid="stFileUploaderDropzone"] {border: 1px dashed rgba(193,18,31,0.6);
+            background: rgba(60,8,16,0.35);}
     </style>
     """,
     unsafe_allow_html=True,
@@ -42,11 +65,14 @@ st.markdown(
 
 
 def style(fig: go.Figure, height: int = 380) -> go.Figure:
-    fig.update_layout(template="plotly_white", height=height, margin=dict(l=10, r=10, t=50, b=10),
-                      font=dict(size=13), hoverlabel=dict(font_size=13),
-                      legend=dict(orientation="h", y=-0.18), title_font_size=16)
-    fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(gridcolor="rgba(127,127,127,0.15)", zerolinecolor="rgba(127,127,127,0.5)")
+    fig.update_layout(template="plotly_dark", height=height, margin=dict(l=10, r=10, t=50, b=10),
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(size=13, color=BONE, family="Georgia, serif"),
+                      hoverlabel=dict(font_size=13, bgcolor="#1c0b10", bordercolor=CRIMSON, font_color=BONE),
+                      legend=dict(orientation="h", y=-0.18),
+                      title_font=dict(size=16, family="Cinzel, Georgia, serif", color=BONE))
+    fig.update_xaxes(showgrid=False, linecolor="rgba(234,223,211,0.25)")
+    fig.update_yaxes(gridcolor="rgba(234,223,211,0.08)", zerolinecolor="rgba(234,223,211,0.35)")
     return fig
 
 
@@ -78,7 +104,7 @@ def clear_session_data() -> None:
 
 
 with st.sidebar:
-    st.title("📈 Profit Decision Support")
+    st.title("🦇 Profit Decision Support")
     st.caption("Upload an order-level CSV to analyse what drives profitability.")
     st.warning("**Public classroom app.** Do not upload confidential or personal data. "
                "Uploads stay in this session's memory only and are cleared when removed.", icon="🔒")
@@ -119,7 +145,7 @@ def show_expected_columns() -> None:
 
 
 if upload is None:
-    st.title("Profitability Decision Support")
+    st.title("🦇 Profitability Decision Support")
     st.info("👈 **Upload your orders CSV in the sidebar to begin.** Nothing is pre-loaded: "
             "the app analyses only the file you upload, in your session only.", icon="📤")
     st.markdown("#### What the app does")
@@ -138,7 +164,7 @@ if upload is None:
 df_all = st.session_state.get("data")
 report = st.session_state.get("report")
 if df_all is None:
-    st.title("Profitability Decision Support")
+    st.title("🦇 Profitability Decision Support")
     st.error(f"**This file can't be used.** {report}", icon="⚠️")
     st.markdown("#### Expected file format")
     show_expected_columns()
@@ -176,7 +202,7 @@ if ret_filter == "Kept only":
 elif ret_filter == "Returned only":
     df = df[df["Returned"]]
 
-st.title("Profitability Decision Support")
+st.title("🦇 Profitability Decision Support")
 filtered = len(df) != len(df_all)
 st.caption(f"Analysing **{len(df):,}** of {len(df_all):,} orders"
            + (" (filtered)" if filtered else "") + f" · {date_range[0]} to {date_range[1]} · "
@@ -189,8 +215,8 @@ if df.empty:
 
 K = A.kpis(df)
 
-tabs = st.tabs(["📊 Overview", "🔍 Profit drivers", "📦 Returns & delivery", "💡 Management insights",
-                "🧪 What-if scenarios", "🎯 Goal seek", "✅ Action plan", "📘 Definitions & data"])
+tabs = st.tabs(["🦇 Overview", "🩸 Profit drivers", "⚰️ Returns & delivery", "📜 Management insights",
+                "⚗️ What-if scenarios", "🗡️ Goal seek", "🕯️ Action plan", "📖 Definitions & data"])
 
 
 # ================================================================ OVERVIEW
@@ -219,8 +245,8 @@ with tabs[0]:
             x=[s[0] for s in steps] + ["Contribution profit"],
             y=[s[1] for s in steps] + [K["profit"]],
             measure=["absolute"] + ["relative"] * (len(steps) - 1) + ["total"],
-            increasing=dict(marker_color=BLUE), decreasing=dict(marker_color=RED),
-            totals=dict(marker_color="#1b64be"), connector=dict(line=dict(color=GREY, width=1)),
+            increasing=dict(marker_color=POS), decreasing=dict(marker_color=NEG),
+            totals=dict(marker_color=SILVER), connector=dict(line=dict(color=GREY, width=1)),
             text=[inr(s[1]) for s in steps] + [inr(K["profit"])], textposition="outside",
             hovertemplate="%{x}: %{text}<extra></extra>"))
         style(fig, 420).update_layout(title="Where gross sales go: profit bridge", showlegend=False)
@@ -235,11 +261,11 @@ with tabs[0]:
         wk["margin"] = wk["profit"] / wk["rev"]
         fig = px.bar(wk, x="Week", y="net", title="Weekly net sales",
                      labels={"net": "Net sales (₹)", "Week": "Week starting"})
-        fig.update_traces(marker_color=BLUE, hovertemplate="Week of %{x|%d %b}<br>Net sales ₹%{y:,.0f}<extra></extra>")
+        fig.update_traces(marker_color=POS, hovertemplate="Week of %{x|%d %b}<br>Net sales ₹%{y:,.0f}<extra></extra>")
         st.plotly_chart(style(fig, 200), width="stretch")
         fig = px.line(wk, x="Week", y="margin", markers=True, title="Weekly profit margin",
                       labels={"margin": "Margin", "Week": "Week starting"})
-        fig.update_traces(line=dict(color=BLUE, width=2), marker=dict(size=8),
+        fig.update_traces(line=dict(color=POS, width=2), marker=dict(size=8),
                           hovertemplate="Week of %{x|%d %b}<br>Margin %{y:.1%}<extra></extra>")
         fig.update_yaxes(tickformat=".0%")
         fig.add_hline(y=0, line_color=GREY, line_width=1)
@@ -264,7 +290,7 @@ with tabs[1]:
     lab = A.LABELS[dim]
     a, b = st.columns(2)
     with a:
-        colors = [BLUE if v >= 0 else RED for v in tt["Profit"]]
+        colors = [POS if v >= 0 else NEG for v in tt["Profit"]]
         fig = go.Figure(go.Bar(y=tt[lab].astype(str), x=tt["Profit"], orientation="h", marker_color=colors,
                                text=[inr(v) for v in tt["Profit"]], textposition="auto",
                                customdata=np.stack([tt["Orders"], tt["Net revenue"]], axis=1),
@@ -274,7 +300,7 @@ with tabs[1]:
                                                                 xaxis_title="Contribution profit (₹)")
         st.plotly_chart(fig, width="stretch")
     with b:
-        colors = [BLUE if v >= 0 else RED for v in tt["Margin"]]
+        colors = [POS if v >= 0 else NEG for v in tt["Margin"]]
         fig = go.Figure(go.Bar(y=tt[lab].astype(str), x=tt["Margin"], orientation="h", marker_color=colors,
                                text=[pct(v) for v in tt["Margin"]], textposition="auto",
                                hovertemplate="<b>%{y}</b><br>Margin %{x:.1%}<extra></extra>"))
@@ -291,7 +317,7 @@ with tabs[1]:
            "Return rate": "{:.1%}", "Margin": "{:.1%}", "Avg discount": "{:.1%}", "Share of profit": "{:.1%}",
            "On-time rate": "{:.1%}", "Avg rating": "{:.2f}", "Orders": "{:,}"}
     st.dataframe(show.style.format({k: v for k, v in fmt.items() if k in show.columns}, na_rep="–")
-                 .map(lambda v: f"color: {RED}" if isinstance(v, float) and v < K["margin"] else "",
+                 .map(lambda v: f"color: {NEG}" if isinstance(v, float) and v < K["margin"] else "",
                       subset=["Margin"]),
                  hide_index=True, width="stretch")
 
@@ -329,10 +355,10 @@ with tabs[1]:
             p["margin"] = p["profit"] / p["rev"]
             p["Result"] = np.where(p["profit"] >= 0, "Profitable", "Loss-making")
             fig = px.scatter(p, x="ret", y="margin", size="n", hover_name="Product", color="Result",
-                             color_discrete_map={"Profitable": BLUE, "Loss-making": RED},
+                             color_discrete_map={"Profitable": POS, "Loss-making": NEG},
                              custom_data=["disc", "n", "profit"],
                              title="Products: return rate vs margin (bubble = orders)")
-            fig.update_traces(marker=dict(line=dict(width=2, color="white")),
+            fig.update_traces(marker=dict(line=dict(width=2, color=BG)),
                               hovertemplate="<b>%{hovertext}</b><br>Return rate %{x:.1%}<br>Margin %{y:.1%}"
                                             "<br>Avg discount %{customdata[0]:.1%}<br>Orders %{customdata[1]:,}"
                                             "<br>Profit ₹%{customdata[2]:,.0f}<extra></extra>")
@@ -343,7 +369,7 @@ with tabs[1]:
         [x for x in ["0-10%", "10-20%", "20-30%", "30-40%", "40%+"] if x in df["Discount_Band"].unique()])
     a, b = st.columns(2)
     with a:
-        fig = go.Figure(go.Bar(x=band.index, y=band["Margin"], marker_color=[BLUE if v >= 0 else RED for v in band["Margin"]],
+        fig = go.Figure(go.Bar(x=band.index, y=band["Margin"], marker_color=[POS if v >= 0 else NEG for v in band["Margin"]],
                                text=[pct(v) for v in band["Margin"]], textposition="outside",
                                customdata=band["Orders"],
                                hovertemplate="Discount %{x}<br>Margin %{y:.1%}<br>Orders %{customdata:,}<extra></extra>"))
@@ -351,7 +377,7 @@ with tabs[1]:
         style(fig, 320).update_layout(title="Margin by discount depth", xaxis_title="Discount band")
         st.plotly_chart(fig, width="stretch")
     with b:
-        fig = go.Figure(go.Bar(x=band.index, y=band["Return rate"], marker_color=BLUE,
+        fig = go.Figure(go.Bar(x=band.index, y=band["Return rate"], marker_color=POS,
                                text=[pct(v) for v in band["Return rate"]], textposition="outside",
                                hovertemplate="Discount %{x}<br>Return rate %{y:.1%}<extra></extra>"))
         fig.update_yaxes(tickformat=".0%")
@@ -376,7 +402,7 @@ with tabs[2]:
             rr = rd.groupby("Return_Reason").agg(n=("Profit", "size"), loss=("Profit", "sum")).reset_index()
             rr["loss"] = -rr["loss"]
             rr = rr.sort_values("loss")
-            fig = go.Figure(go.Bar(y=rr["Return_Reason"], x=rr["loss"], orientation="h", marker_color=RED,
+            fig = go.Figure(go.Bar(y=rr["Return_Reason"], x=rr["loss"], orientation="h", marker_color=NEG,
                                    text=[inr(v) for v in rr["loss"]], textposition="auto", customdata=rr["n"],
                                    hovertemplate="%{y}<br>Profit lost ₹%{x:,.0f}<br>Returns %{customdata:,}<extra></extra>"))
             style(fig, 340).update_layout(title="Profit lost on returns, by reason", xaxis_title="Loss (₹)")
@@ -387,7 +413,7 @@ with tabs[2]:
         rdim = st.selectbox("Return rate by", dims or ["Discount_Band"], format_func=lambda d: A.LABELS[d],
                             key="f_ret_dim")
         rt = df.groupby(rdim).agg(rate=("Returned", "mean"), n=("Returned", "size")).sort_values("rate").reset_index()
-        fig = go.Figure(go.Bar(y=rt[rdim].astype(str), x=rt["rate"], orientation="h", marker_color=BLUE,
+        fig = go.Figure(go.Bar(y=rt[rdim].astype(str), x=rt["rate"], orientation="h", marker_color=POS,
                                text=[pct(v) for v in rt["rate"]], textposition="auto", customdata=rt["n"],
                                hovertemplate="%{y}<br>Return rate %{x:.1%}<br>Orders %{customdata:,}<extra></extra>"))
         fig.add_vline(x=K["return_rate"], line_dash="dot", line_color=GREY,
@@ -402,7 +428,7 @@ with tabs[2]:
         fig = px.bar(mix, x=cdim, y="Returns", color="Return_Reason", category_orders={"Return_Reason": reasons},
                      color_discrete_sequence=CATEGORICAL, title=f"Return reasons by {A.LABELS[cdim].lower()}")
         fig.update_layout(bargap=0.3, legend_title_text="Reason")
-        fig.update_traces(marker_line_color="white", marker_line_width=2)
+        fig.update_traces(marker_line_color=BG, marker_line_width=2)
         st.plotly_chart(style(fig, 360), width="stretch")
 
     if "Delay_Band" in df.columns:
@@ -415,16 +441,16 @@ with tabs[2]:
         g["margin"] = g["profit"] / g["rev"]
         c = st.columns(3)
         if "Customer_Rating" in dl.columns:
-            fig = go.Figure(go.Bar(x=g.index, y=g["rating"], marker_color=BLUE, text=[f"{v:.2f}" for v in g["rating"]],
+            fig = go.Figure(go.Bar(x=g.index, y=g["rating"], marker_color=POS, text=[f"{v:.2f}" for v in g["rating"]],
                                    textposition="outside", customdata=g["n"],
                                    hovertemplate="%{x}<br>Avg rating %{y:.2f}<br>Orders %{customdata:,}<extra></extra>"))
             fig.update_yaxes(range=[0, 5.3])
             c[0].plotly_chart(style(fig, 300).update_layout(title="Avg customer rating"), width="stretch")
-        fig = go.Figure(go.Bar(x=g.index, y=g["ret"], marker_color=BLUE, text=[pct(v) for v in g["ret"]],
+        fig = go.Figure(go.Bar(x=g.index, y=g["ret"], marker_color=POS, text=[pct(v) for v in g["ret"]],
                                textposition="outside", hovertemplate="%{x}<br>Return rate %{y:.1%}<extra></extra>"))
         fig.update_yaxes(tickformat=".0%")
         c[1].plotly_chart(style(fig, 300).update_layout(title="Return rate"), width="stretch")
-        fig = go.Figure(go.Bar(x=g.index, y=g["margin"], marker_color=[BLUE if v >= 0 else RED for v in g["margin"]],
+        fig = go.Figure(go.Bar(x=g.index, y=g["margin"], marker_color=[POS if v >= 0 else NEG for v in g["margin"]],
                                text=[pct(v) for v in g["margin"]], textposition="outside",
                                hovertemplate="%{x}<br>Margin %{y:.1%}<extra></extra>"))
         fig.update_yaxes(tickformat=".0%")
@@ -434,7 +460,7 @@ with tabs[2]:
                                 key="f_ot_dim")
             ot = dl.groupby(odim).agg(ot=("Late", lambda s: 1 - s.astype(float).mean()),
                                       delay=("Delay_Hours", lambda s: s.clip(lower=0).mean())).sort_values("ot").reset_index()
-            fig = go.Figure(go.Bar(x=ot[odim].astype(str), y=ot["ot"], marker_color=BLUE,
+            fig = go.Figure(go.Bar(x=ot[odim].astype(str), y=ot["ot"], marker_color=POS,
                                    text=[pct(v, 0) for v in ot["ot"]], textposition="outside", customdata=ot["delay"],
                                    hovertemplate="%{x}<br>On-time %{y:.1%}<br>Avg delay %{customdata:.1f} h<extra></extra>"))
             fig.update_yaxes(tickformat=".0%", range=[0, 1.1])
@@ -559,8 +585,8 @@ with tabs[4]:
                 x=["Actual profit"] + bd["Lever"].tolist() + ["Scenario profit"],
                 y=[base["profit"]] + bd["Profit change"].tolist() + [res["profit"]],
                 measure=["absolute"] + ["relative"] * len(bd) + ["total"],
-                increasing=dict(marker_color=BLUE), decreasing=dict(marker_color=RED),
-                totals=dict(marker_color="#1b64be"), connector=dict(line=dict(color=GREY, width=1)),
+                increasing=dict(marker_color=POS), decreasing=dict(marker_color=NEG),
+                totals=dict(marker_color=SILVER), connector=dict(line=dict(color=GREY, width=1)),
                 text=[inr(base["profit"])] + [delta_inr(v, 0) for v in bd["Profit change"]] + [inr(res["profit"])],
                 textposition="outside", hovertemplate="%{x}: %{text}<extra></extra>"))
             style(fig, 380).update_layout(title="Profit change by lever (stand-alone + interaction)", showlegend=False)
@@ -602,7 +628,7 @@ with tabs[4]:
                                           "Return rate": "{:.1%}", "Orders": "{:,.0f}"}),
                      hide_index=True, width="stretch")
         fig = go.Figure(go.Bar(x=cmp_df["Scenario"], y=cmp_df["Profit"],
-                               marker_color=[GREY] + [BLUE] * (len(cmp_df) - 1),
+                               marker_color=[GREY] + [POS] * (len(cmp_df) - 1),
                                text=[inr(v) for v in cmp_df["Profit"]], textposition="outside",
                                hovertemplate="%{x}<br>Profit ₹%{y:,.0f}<extra></extra>"))
         st.plotly_chart(style(fig, 320).update_layout(title="Contribution profit: actual vs saved scenarios"),
@@ -631,7 +657,7 @@ with tabs[4]:
             xl = "Product cost reduction (%)"
         sens = pd.DataFrame([{"x": x, "profit": A.simulate(df, mk(x))["profit"]} for x in xs])
         fig = px.line(sens, x="x", y="profit", markers=False)
-        fig.update_traces(line=dict(color=BLUE, width=2),
+        fig.update_traces(line=dict(color=POS, width=2),
                           hovertemplate=xl + " %{x:.1f}<br>Profit ₹%{y:,.0f}<extra></extra>")
         fig.add_hline(y=base["profit"], line_dash="dot", line_color=GREY, annotation_text="Actual profit")
         if lever == "Maximum discount":
@@ -729,10 +755,10 @@ with tabs[5]:
         curve = pd.DataFrame([{"t": t, "v": A.simulate(df, A.scenario_at(t, levers, A.Scenario(volume_loss_per_10pp=vol),
                                                                          max_dd))[mkey]} for t in ts])
         fig = px.line(curve, x="t", y="v")
-        fig.update_traces(line=dict(color=BLUE, width=2),
+        fig.update_traces(line=dict(color=POS, width=2),
                           hovertemplate="Share of allowed range %{x:.0%}<br>" +
                                         ("Margin %{y:.1%}" if mkey == "margin" else "Profit ₹%{y:,.0f}") + "<extra></extra>")
-        fig.add_hline(y=target, line_dash="dash", line_color=RED, annotation_text="Target")
+        fig.add_hline(y=target, line_dash="dash", line_color=NEG, annotation_text="Target")
         fig.update_xaxes(tickformat=".0%", title="How far each lever is moved towards its limit")
         fig.update_yaxes(tickformat=".0%" if mkey == "margin" else ",.0f", title=metric)
         st.plotly_chart(style(fig, 320).update_layout(title="Estimated result as levers are moved together"),
@@ -833,7 +859,7 @@ with tabs[6]:
                "Impacts are stand-alone; combining actions is not simply additive. Test combinations in "
                "**What-if scenarios**. 'Orders lost' reflects the volume assumption above.")
     fig = go.Figure(go.Bar(y=pr["Intervention"][::-1], x=pr["Est. profit change"][::-1], orientation="h",
-                           marker_color=[BLUE if v >= 0 else RED for v in pr["Est. profit change"][::-1]],
+                           marker_color=[POS if v >= 0 else NEG for v in pr["Est. profit change"][::-1]],
                            text=[delta_inr(v, 0) for v in pr["Est. profit change"][::-1]], textposition="auto",
                            hovertemplate="%{y}<br>Est. profit change ₹%{x:,.0f}<extra></extra>"))
     st.plotly_chart(style(fig, 60 * len(pr) + 120).update_layout(title="Estimated stand-alone profit impact (hypothetical)"),

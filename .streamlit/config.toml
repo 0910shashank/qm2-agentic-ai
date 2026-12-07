@@ -11,4 +11,10 @@ showErrorDetails = "type"
 toolbarMode = "viewer"
 
 [theme]
-primaryColor = "#257de0"
+# Vampire theme: near-black with a blood-red accent and bone-coloured text.
+base = "dark"
+primaryColor = "#c1121f"
+backgroundColor = "#0d0608"
+secondaryBackgroundColor = "#1c0b10"
+textColor = "#eadfd3"
+font = "serif"
