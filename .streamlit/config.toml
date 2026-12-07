@@ -1,0 +1,14 @@
+[server]
+# Uploaded CSVs are held in memory only; keep the size modest for a classroom app.
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Show only the error type in the browser, never full messages/tracebacks that could echo data values.
+showErrorDetails = "type"
+toolbarMode = "viewer"
+
+[theme]
+primaryColor = "#257de0"
